@@ -1,0 +1,161 @@
+/* gimp-devtools: a manual page, kept in the sage green of the
+   2000s GIMP developer site. System fonts only. */
+
+:root {
+  --paper: #fbfcf8;
+  --ink: #1b1f17;
+  --dim: #55604c;
+  --sage: #dce5d4;
+  --rule: #a9b3a1;
+  --link: #3f5530;
+  --hover: #991e1e;
+  --term: #12160f;
+  --term-ink: #d6e2c8;
+  --pass: #9fd27a;
+  --mono: "DejaVu Sans Mono", "Liberation Mono", Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html { background: var(--paper); }
+
+body {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+a { color: var(--link); font-weight: bold; text-decoration: none; }
+a:hover, a:focus { color: var(--hover); text-decoration: underline; }
+
+.layout { display: flex; min-height: 100vh; }
+
+/* the menu column, as on the old developer pages */
+nav.menu {
+  flex: 0 0 13.5rem;
+  background: var(--sage);
+  border-right: 1px solid var(--rule);
+  padding: 1.2rem 1rem;
+}
+nav.menu .inner { position: sticky; top: 1.2rem; }
+nav.menu .brand {
+  display: block;
+  font-weight: bold;
+  font-size: 0.95rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--rule);
+}
+nav.menu ul { list-style: none; margin: 0; padding: 0; }
+nav.menu li { margin: 0.15rem 0; }
+nav.menu li a { font-size: 0.9rem; }
+nav.menu .small { margin-top: 1.2rem; font-size: 0.8rem; color: var(--dim); }
+nav.menu .small a { font-weight: normal; }
+
+main { flex: 1 1 auto; min-width: 0; padding: 0 2.5rem 3rem; max-width: 62rem; }
+
+/* the header and footer lines of a manual page */
+.manhead, .manfoot {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.9rem;
+}
+.manhead {
+  background: var(--sage);
+  border: 1px solid var(--rule);
+  border-top: 0;
+  padding: 0.45rem 0.8rem;
+  margin: 0 -0.8rem 1.5rem;
+  font-weight: bold;
+}
+.manfoot {
+  border-top: 1px solid var(--rule);
+  margin-top: 3rem;
+  padding-top: 0.5rem;
+  color: var(--dim);
+}
+.manhead .mid, .manfoot .mid { text-align: center; }
+
+h1 { font-size: 1rem; margin: 0; }
+h2 {
+  font-size: 1rem;
+  font-weight: bold;
+  letter-spacing: 0.04em;
+  margin: 2rem 0 0.5rem;
+}
+h2 a { color: inherit; font-weight: bold; }
+h3 { font-size: 1rem; margin: 1.4rem 0 0.3rem; }
+
+.sect { padding-left: 3.5rem; }
+.sect p { margin: 0.5rem 0 0.8rem; max-width: 68ch; }
+
+b, strong, .nm { font-weight: bold; }
+i, .ar { font-style: italic; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+code { font-family: var(--mono); background: #eef2e8; padding: 0 0.2em; }
+
+.synopsis { margin: 0.2rem 0; padding-left: 9em; text-indent: -9em; }
+
+dl.tags dt { font-weight: bold; margin-top: 1rem; }
+dl.tags dd { margin: 0.2rem 0 0 3.5rem; max-width: 64ch; }
+dl.tags dd p { margin: 0.3rem 0; }
+
+pre {
+  font-family: var(--mono);
+  font-size: 0.88rem;
+  overflow-x: auto;
+  margin: 0.6rem 0 1rem;
+}
+pre.ex { padding-left: 1.5rem; border-left: 3px solid var(--sage); }
+
+/* a terminal session */
+.term {
+  background: var(--term);
+  color: var(--term-ink);
+  border: 1px solid #2c3626;
+  padding: 0.9rem 1.1rem;
+  line-height: 1.45;
+  max-width: 80ch;
+}
+.term .ps { color: #8fa47c; user-select: none; }
+.term .cmd { color: #ffffff; font-weight: bold; }
+.term .ok { color: var(--pass); }
+.term .cm { color: #7d8a72; }
+.term .dots { color: #7d8a72; }
+
+ul.seealso { list-style: none; padding: 0; margin: 0.4rem 0; }
+ul.seealso li { margin: 0.25rem 0; padding-left: 2em; text-indent: -2em; }
+ul.seealso .d { color: var(--dim); }
+
+.note {
+  border: 1px solid var(--rule);
+  background: var(--sage);
+  padding: 0.6rem 0.9rem;
+  max-width: 68ch;
+}
+
+@media (max-width: 760px) {
+  body { font-size: 14px; }
+  .layout { display: block; }
+  nav.menu { border-right: 0; border-bottom: 1px solid var(--rule); padding: 0.8rem 1rem; }
+  nav.menu .inner { position: static; }
+  nav.menu .brand { margin-bottom: 0.5rem; }
+  nav.menu ul { display: flex; flex-wrap: wrap; gap: 0.1rem 0.9rem; }
+  nav.menu .small { display: none; }
+  main { padding: 0 1rem 2rem; }
+  .manhead { margin: 0 -1rem 1.2rem; font-size: 0.8rem; }
+  .manhead .mid { display: none; }
+  .manfoot { font-size: 0.8rem; }
+  .sect { padding-left: 0.9rem; }
+  dl.tags dd { margin-left: 1.2rem; }
+  .synopsis { padding-left: 2em; text-indent: -2em; }
+  pre.ex { padding-left: 0.7rem; }
+}
+
+.synopsis b, .synopsis i { white-space: nowrap; }
+
+.sect p b { white-space: nowrap; }
+pre { max-width: 100%; }
+.term { max-width: min(80ch, 100%); }

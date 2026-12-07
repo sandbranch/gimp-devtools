@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>gimp-devtools(7): build and test scripts for GIMP 3 plug-ins</title>
+<meta name="description" content="The shell scripts that build and test the sandbranch GIMP 3 plug-ins and GEGL operations against the native GIMP, isolated from your own folders, with GUI screenshots over GTK Broadway.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="gimp-devtools(7): build and test scripts for GIMP 3 plug-ins">
+<meta property="og:description" content="Shell scripts for building and testing GIMP 3 plug-ins and GEGL operations against the native GIMP, isolated from your own folders.">
+<meta property="og:url" content="https://sandbranch.github.io/gimp-devtools/">
+<meta property="og:image" content="https://sandbranch.github.io/gimp-devtools/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="layout">
+
+<nav class="menu" aria-label="Sections">
+  <div class="inner">
+    <a class="brand" href="#name">gimp-devtools</a>
+    <ul>
+      <li><a href="#synopsis">SYNOPSIS</a></li>
+      <li><a href="#description">DESCRIPTION</a></li>
+      <li><a href="#commands">COMMANDS</a></li>
+      <li><a href="#environment">ENVIRONMENT</a></li>
+      <li><a href="#examples">EXAMPLES</a></li>
+      <li><a href="#install">INSTALLATION</a></li>
+      <li><a href="#tests">TESTS</a></li>
+      <li><a href="#see-also">SEE ALSO</a></li>
+      <li><a href="#bugs">BUGS</a></li>
+      <li><a href="#license">LICENSE</a></li>
+    </ul>
+    <p class="small"><a href="https://github.com/sandbranch/gimp-devtools">source</a><br>
+    <a href="https://github.com/sandbranch/gimp-devtools/issues">issues</a><br>
+    <a href="https://github.com/sandbranch/gimp-devtools/blob/main/STATUS.md">STATUS.md</a></p>
+  </div>
+</nav>
+
+<main>
+  <header class="manhead">
+    <span>GIMP-DEVTOOLS(7)</span>
+    <span class="mid">sandbranch GIMP 3 Manual</span>
+    <span>GIMP-DEVTOOLS(7)</span>
+  </header>
+
+  <h2 id="name">NAME</h2>
+  <div class="sect">
+    <h1><span class="nm">gimp-devtools</span> - scripts for building and testing GIMP 3 plug-ins and GEGL operations</h1>
+    <p>Used for every plug-in and filter under
+    <a href="https://github.com/sandbranch">github.com/sandbranch</a>:
+    they are built against the native GIMP 3, tested isolated from your own
+    folders, and screenshotted without a display.</p>
+  </div>
+
+  <h2 id="synopsis">SYNOPSIS</h2>
+  <div class="sect">
+    <p class="synopsis"><b>gimp-build.sh</b> <i>source folder</i> <i>command</i> ...</p>
+    <p class="synopsis"><b>gimp-build.sh</b> <b>--env</b></p>
+    <p class="synopsis"><b>gimp-run.sh</b> <b>--home=</b><i>DIR</i> [<b>--env=</b><i>VAR=VALUE</i>] [<b>--app=</b><i>ID</i>] [<b>--native</b> | <b>--flatpak</b>] [<b>--filesystem=</b><i>DIR</i>] [<b>--devel</b>] <b>--</b> <i>command</i> ...</p>
+    <p class="synopsis"><b>snapshot.sh</b> [<b>--compare</b> <i>before.txt</i> | <b>--dirs</b>]</p>
+    <p class="synopsis"><b>install-all.sh</b> [<i>repo</i> ...]</p>
+    <p class="synopsis"><b>check-installed.sh</b></p>
+    <p class="synopsis"><b>test-all.sh</b> [<i>repo</i> ...]</p>
+    <p class="synopsis"><b>release.sh</b> <b>list</b> | <b>build</b> [<i>repo</i> ...] | <b>draft</b> <i>repo</i> ...</p>
+    <p class="synopsis"><b>node gui/cdp.mjs</b> <i>action</i> ...</p>
+    <p class="synopsis"><b>. tests/isolate.sh</b></p>
+  </div>
+
+  <h2 id="description">DESCRIPTION</h2>
+  <div class="sect">
+    <p>A GIMP plug-in test that runs GIMP with a throwaway
+    <code>GIMP3_DIRECTORY</code> still leaves things behind: GIMP, GEGL and
+    GTK also write into your other folders (GIO's file metadata journal,
+    babl's cache, the ccache of builds). These scripts set <code>HOME</code>
+    and the XDG folders to a throwaway home before anything runs, and
+    <b>snapshot.sh</b> proves afterwards that nothing of yours changed.</p>
+    <p>Everything is <code>/bin/sh</code>, tested with dash, bash and
+    BusyBox. They build and test against the native GIMP: the GIMP Flatpak
+    is not supported, and <code>GIMP_FLATPAK=1</code> is refused. Other
+    apps a test needs (Blender, Godot, Krita) may run in their Flatpak.</p>
+    <p>Where the plug-in work as a whole stands, and what comes next:
+    <a href="https://github.com/sandbranch/gimp-devtools/blob/main/STATUS.md">STATUS.md</a>.</p>
+  </div>
+
+  <h2 id="commands">COMMANDS</h2>
+  <div class="sect">
+    <dl class="tags">
+      <dt>gimp-build.sh</dt>
+      <dd><p>Runs a build command in a source folder after checking that a
+      GIMP 3 with its development files is there. The exit code is that of
+      the command. Each argument stays one word, so paths with spaces work;
+      a command given as a single argument runs as a shell command line,
+      for <code>&amp;&amp;</code>, pipes or redirections.
+      <b>--env</b> prints what it found and builds nothing.</p></dd>
+
+      <dt>gimp-run.sh</dt>
+      <dd><p>Runs a command isolated from your own folders: <code>HOME</code>,
+      <code>XDG_CONFIG_HOME</code>, <code>XDG_DATA_HOME</code>,
+      <code>XDG_CACHE_HOME</code> and <code>XDG_STATE_HOME</code> point into
+      the throwaway home, and <code>GIO_USE_VFS=local</code>. GIMP always
+      runs natively; <b>--app=</b><i>ID</i> runs another app in its Flatpak
+      if it is installed that way. Your own home folder is refused as the
+      throwaway home.</p>
+      <p>The throwaway home also gets a <code>fonts.conf</code> that makes
+      GTK's "Sans" DejaVu Sans: GUI tests click at fixed positions, and a
+      taller default font would move every menu item.</p></dd>
+
+      <dt>snapshot.sh</dt>
+      <dd><p>Lists your own folders of GIMP, Blender, Godot, Krita and
+      Tiled, native and Flatpak: every file and folder with its type, size
+      and modification time. Only names, sizes and times are read, never
+      contents. <b>--compare</b> exits 1 and prints the differences if
+      anything changed. Nothing is ignored.</p></dd>
+
+      <dt>isolate.sh</dt>
+      <dd><p>The piece each plug-in repository copies into its
+      <code>tests/</code> and sources: <code>gimp_run</code>,
+      <code>snapshot_take</code> and <code>snapshot_check</code>. Without
+      gimp-devtools next to the repository (or at
+      <code>$GIMP_PLUGIN_DEVTOOLS</code>) <code>gimp_run</code> does the same
+      isolation itself, so the tests still run; only the snapshot check is
+      skipped.</p></dd>
+
+      <dt>install-all.sh, check-installed.sh</dt>
+      <dd><p>Build the sandbranch filters and plug-ins from the repositories
+      next to gimp-devtools and install them into your own GIMP; then start
+      the native GIMP without a window and check that every operation and
+      plug-in procedure registers.</p></dd>
+
+      <dt>test-all.sh</dt>
+      <dd><p>Runs the full test suite of every sandbranch repository next
+      to gimp-devtools, one after another (the GUI tests share ports), and
+      keeps the log of each step.</p></dd>
+
+      <dt>release.sh</dt>
+      <dd><p>Exports the committed HEAD of a repository with
+      <code>git archive</code>, builds it in a fresh, isolated work folder,
+      packs it (a <code>.tar.gz</code> to extract into <code>~</code>, or a
+      <code>.zip</code> for Python plug-ins) with <code>INSTALL.txt</code>,
+      licence files and third-party notices, and then checks each package
+      the way a user would install it: extracted into a throwaway home,
+      GIMP started without a window, every operation and procedure looked
+      up. <b>draft</b> only ever makes a draft GitHub release, never a
+      published one.</p></dd>
+
+      <dt>gimp-env.sh</dt>
+      <dd><p>Shared settings, sourced by the others: the native GIMP's
+      version and <code>gimp-console</code> command, and the user's plug-in
+      and GEGL folders. Sourcing it never exits your shell.</p></dd>
+
+      <dt>gui/cdp.mjs</dt>
+      <dd><p>Drives a page in a headless Chrome over the DevTools protocol:
+      navigate, click, type, press keys, take screenshots. With GTK's
+      Broadway backend GIMP draws into a web page, so plug-in dialogs can be
+      tested and screenshotted without a display. Actions:
+      <code>nav:</code><i>url</i>, <code>size:</code><i>w,h</i>,
+      <code>wait:</code><i>ms</i>, <code>shot:</code><i>file.png</i>,
+      <code>click:</code><i>x,y</i>, <code>rclick:</code><i>x,y</i>,
+      <code>down:</code>, <code>up:</code>, <code>move:</code>,
+      <code>key:</code><i>Name</i>, <code>text:</code><i>abc</i>,
+      <code>eval:</code><i>expression</i>. All actions are checked before
+      any is run.</p></dd>
+    </dl>
+  </div>
+
+  <h2 id="environment">ENVIRONMENT</h2>
+  <div class="sect">
+    <dl class="tags">
+      <dt>GIMP_PLUGINDIR</dt>
+      <dd>Set for the build command: the user's plug-in folder, e.g.
+      <code>~/.config/GIMP/3.2/plug-ins</code> (under
+      <code>$XDG_CONFIG_HOME</code>, or <code>$GIMP3_DIRECTORY/plug-ins</code>,
+      as GIMP itself does).</dd>
+      <dt>GEGL_OPDIR</dt>
+      <dd>Set for the build command: <code>~/.local/share/gegl-0.4/plug-ins</code>,
+      which GIMP loads at start.</dd>
+      <dt>GIMP_RUN_HOME</dt>
+      <dd>The default throwaway home for <b>gimp-run.sh</b>. When it is set,
+      <b>gimp-build.sh</b> runs isolated too.</dd>
+      <dt>GIMP_PLUGIN_DEVTOOLS</dt>
+      <dd>Where <b>isolate.sh</b> looks for gimp-devtools if it is not next
+      to the repository.</dd>
+      <dt>CDP_PORT, CDP_TIMEOUT</dt>
+      <dd>Chrome's debugging port for <b>cdp.mjs</b> (9333) and how long to
+      wait for it, in ms (30000).</dd>
+    </dl>
+  </div>
+
+  <h2 id="examples">EXAMPLES</h2>
+  <div class="sect">
+    <p>Build and install a plug-in from its source folder (escape the
+    <code>$</code> so it is expanded in the build):</p>
+<pre class="ex">gimp-build.sh . meson setup build -Dplugindir=\$GIMP_PLUGINDIR
+gimp-build.sh . ninja -C build install
+
+# a GEGL operation
+gimp-build.sh . meson setup build -Dmoduledir=\$GEGL_OPDIR</pre>
+
+    <p>Run GIMP without a window for a test, and prove it touched nothing:</p>
+<pre class="ex">snapshot.sh &gt; before.txt
+gimp-run.sh --home="$out/home" --env=GIMP3_DIRECTORY="$out/profile" -- \
+  gimp-console-3.2 --no-interface --batch-interpreter python-fu-eval -b ... --quit
+snapshot.sh --compare before.txt</pre>
+
+    <p>Screenshot a plug-in dialog: GIMP on a Broadway display, a headless
+    Chrome looking at it, <b>cdp.mjs</b> clicking:</p>
+<pre class="ex">gimp-run.sh --home="$HOME/gimp-test-home" \
+  --env=GDK_BACKEND=broadway --env=BROADWAY_DISPLAY=:5 -- sh -c \
+  "broadwayd --port 8085 :5 &amp; bw=\$!; sleep 2; gimp-3.2 --no-splash \
+   --batch-interpreter python-fu-eval -b \"exec(open('script.py').read())\"; \
+   kill \$bw" &amp;
+
+google-chrome --headless=new --remote-debugging-port=9333 \
+  --user-data-dir=/tmp/cdp-chrome --password-store=basic about:blank &amp;
+
+node gui/cdp.mjs size:1600,1000 nav:http://127.0.0.1:8085/ wait:6000 shot:dialog.png
+node gui/cdp.mjs click:552,691 wait:2000 shot:after.png</pre>
+    <p>Close a running GIMP of yours first: a second GIMP hands its work
+    over to the running one.</p>
+  </div>
+
+  <h2 id="install">INSTALLATION</h2>
+  <div class="sect">
+    <p>There are no releases: gimp-devtools is used from a git clone, kept
+    next to the plug-in repositories (that is where <b>install-all.sh</b>,
+    <b>test-all.sh</b> and each repository's <code>tests/isolate.sh</code>
+    look for each other).</p>
+<pre class="ex">git clone https://github.com/sandbranch/gimp-devtools.git
+git clone https://github.com/sandbranch/gimp-lqr-tng.git    # and the plug-ins you work on</pre>
+    <p>What you need:</p>
+    <dl class="tags">
+      <dt>A POSIX shell</dt>
+      <dd>dash, bash or BusyBox.</dd>
+      <dt>A native GIMP 3 with its development files</dt>
+      <dd><code>gimp-console-3.x</code> or <code>gimp</code> on the
+      <code>PATH</code>, a compiler, meson and ninja. On Debian and Ubuntu:
+<pre>sudo apt install gimp libgimp-3.0-dev meson ninja-build</pre></dd>
+      <dt>For gui/cdp.mjs</dt>
+      <dd>node 22 or later, and Google Chrome or Chromium.</dd>
+    </dl>
+  </div>
+
+  <h2 id="tests">TESTS</h2>
+  <div class="sect">
+    <p><code>tests/run.sh</code> checks the scripts themselves: shellcheck,
+    then <b>gimp-build.sh</b>, <b>gimp-env.sh</b>, <b>gimp-run.sh</b> and
+    <b>isolate.sh</b> against a fake native GIMP and a fake
+    <code>flatpak</code> under each shell found, <b>snapshot.sh</b>,
+    <b>cdp.mjs</b> against a headless Chrome, and typing into a GTK text
+    field on Broadway. It needs no network, skips what is not installed,
+    and ends by checking your folders against a snapshot taken at the
+    start. An excerpt of a run from 2026-11-18 (258 lines of PASS):</p>
+<pre class="term"><span class="ps">$ </span><span class="cmd">tests/run.sh</span>
+<span class="ok">PASS</span> shellcheck
+<span class="ok">PASS</span> dash: --help exits 0
+<span class="ok">PASS</span> dash: no GIMP says how to install it
+<span class="ok">PASS</span> dash: a GIMP Flatpak is ignored for the native GIMP
+<span class="ok">PASS</span> dash: GIMP_FLATPAK=1 says it is no longer supported
+<span class="ok">PASS</span> dash: gimp-run: each argument stays a word
+<span class="ok">PASS</span> dash: gimp-run pins Sans to DejaVu Sans
+<span class="ok">PASS</span> dash: gimp-run refuses the real home
+<span class="dots">...</span>
+<span class="ok">PASS</span> cdp: no character looks like a special key to Broadway
+<span class="ok">PASS</span> cdp: shot writes a PNG
+<span class="ok">PASS</span> broadway: text and keys typed into a GTK field
+<span class="ok">PASS</span> nothing changed in your folders of GIMP, Blender, Godot, Krita and Tiled
+all passed</pre>
+  </div>
+
+  <h2 id="see-also">SEE ALSO</h2>
+  <div class="sect">
+    <p>The plug-ins and filters these scripts build and test, each with its
+    own page:</p>
+        <h3>GIMP plug-ins</h3>
+        <ul class="seealso">
+          <li><a href="https://sandbranch.github.io/gimp-auto-perspective/">gimp-auto-perspective</a><span class="d">: Automatic perspective correction for GIMP 3, the ashift/ShiftN method (work in progress)</span></li>
+          <li><a href="https://sandbranch.github.io/gimp-bimp/">gimp-bimp</a><span class="d">: BIMP, the Batch Image Manipulation Plugin, ported to GIMP 3 with a non-interactive batch procedure. Fork of alessandrofrancesconi/gimp-plugin-bimp.</span></li>
+          <li><a href="https://sandbranch.github.io/gimp-blender-link/">gimp-blender-link</a><span class="d">: GIMP Link for Blender: a live texture round trip between Blender and GIMP 3 (Edit in GIMP, Send to Blender)</span></li>
+          <li><a href="https://sandbranch.github.io/gimp-forensics/">gimp-forensics</a><span class="d">: Image forensics for GIMP 3: Error Level Analysis, JPEG Ghost, noise, luminance gradient and clone detection as live filters, a Forensics Workbench, and a Content Credentials (C2PA) viewer</span></li>
+          <li><a href="https://sandbranch.github.io/gimp-fusion/">gimp-fusion</a><span class="d">: Exposure fusion, focus stacking and content-based layer alignment for GIMP 3, in 8, 16 bit and float, for photos and microscopy</span></li>
+          <li><a href="https://sandbranch.github.io/gimp-layerfx/">gimp-layerfx</a><span class="d">: GIMP Layer Effects (layerfx) ported to GIMP 3: Photoshop-style layer effects as editable layers, after Jonathan Stipe&#x27;s plug-in</span></li>
+          <li><a href="https://sandbranch.github.io/gimp-lensfun/">gimp-lensfun</a><span class="d">: Lens correction (distortion, chromatic aberration, vignetting) with lensfun, ported to GIMP 3 with 16-bit/float support. Fork of seebk/GIMP-Lensfun.</span></li>
+          <li><a href="https://sandbranch.github.io/gimp-lqr/">gimp-lqr</a><span class="d">: Liquid Rescale (seam carving) plug-in ported to GIMP 3, with 16-bit/float support and liblqr built in. Fork of carlobaldassi/gimp-lqr-plugin.</span></li>
+          <li><a href="https://sandbranch.github.io/gimp-lqr-tng/">gimp-lqr-tng</a><span class="d">: Liquid Rescale TNG: GIMP 3 seam carving with keep, remove and straight painted in its dialog, after Carlo Baldassi&#x27;s Liquid Rescale</span></li>
+          <li><a href="https://sandbranch.github.io/gimp-pixel-scale/">gimp-pixel-scale</a><span class="d">: Pixel art scaling for GIMP 3: hqx, xBR and Scale2x/3x/4x as GEGL filters, and Image &gt; Scale Pixel Art for whole images</span></li>
+          <li><a href="https://sandbranch.github.io/gimp-save-for-web/">gimp-save-for-web</a><span class="d">: Export for Web for GIMP 3: live preview of the real encoded result, exact file size, target size, JPEG, PNG, WebP, AVIF, JPEG XL and GIF</span></li>
+          <li><a href="https://sandbranch.github.io/gimp-tileset-export/">gimp-tileset-export</a><span class="d">: Tileset Export for GIMP 3: tileset PNG plus Tiled .tsx/.tsj and Godot 4 TileSet .tres, with tile properties, collision shapes and animations from the XCF</span></li>
+          <li><a href="https://sandbranch.github.io/gimp-uv-tools/">gimp-uv-tools</a><span class="d">: UV Tools for GIMP 3: import UV layouts from Blender, OBJ and Blockbench as paths and island masks; seam bleed, island selection, channel packing</span></li>
+          <li><a href="https://sandbranch.github.io/gimp-wavelet-denoise/">gimp-wavelet-denoise</a><span class="d">: Wavelet denoise plugin ported to GIMP 3, with 16-bit and floating point support. Fork of mrossini-ethz/gimp-wavelet-denoise.</span></li>
+          <li><a href="https://sandbranch.github.io/gimp-wavelet-sharpen/">gimp-wavelet-sharpen</a><span class="d">: Wavelet sharpen plugin ported to GIMP 3, with 16-bit and floating point support. Fork of mrossini-ethz/gimp-wavelet-sharpen.</span></li>
+        </ul>
+        <h3>GEGL operations</h3>
+        <ul class="seealso">
+          <li><a href="https://sandbranch.github.io/gegl-adjustments/">gegl-adjustments</a><span class="d">: Photoshop-style adjustments for GIMP 3 as non-destructive GEGL filters: Selective Color, Black &amp; White, Blend If and luminosity masks</span></li>
+          <li><a href="https://sandbranch.github.io/gegl-astro/">gegl-astro</a><span class="d">: GEGL operations for astrophotography in GIMP 3 (work in progress)</span></li>
+          <li><a href="https://sandbranch.github.io/gegl-control-points/">gegl-control-points</a><span class="d">: Control points for GIMP 3: U-Point style local adjustments picked on the image, as a non-destructive GEGL filter</span></li>
+          <li><a href="https://sandbranch.github.io/gegl-depth-blur/">gegl-depth-blur</a><span class="d">: Depth Blur for GIMP 3 (GEGL): blur by a depth map with near-over-far, bokeh shapes and highlights; successor to the Focus Blur plug-in</span></li>
+          <li><a href="https://sandbranch.github.io/gegl-equalizers/">gegl-equalizers</a><span class="d">: Saturation Equalizer and Advanced Unsharp Mask (Tibor Bamhor) ported to GIMP 3 as non-destructive GEGL filters</span></li>
+          <li><a href="https://sandbranch.github.io/gegl-lut/">gegl-lut</a><span class="d">: Color Lookup for GIMP 3: apply .cube, .3dl and Hald CLUT LUTs as a non-destructive GEGL filter</span></li>
+          <li><a href="https://sandbranch.github.io/gegl-photo-restore/">gegl-photo-restore</a><span class="d">: Restore faded slides and photos in GIMP 3, after Geoff Daniell&#x27;s method (work in progress)</span></li>
+          <li><a href="https://sandbranch.github.io/gegl-presence/">gegl-presence</a><span class="d">: Clarity, Texture, Dehaze and Whites/Blacks for GIMP 3: Camera Raw style presence controls as non-destructive GEGL filters</span></li>
+          <li><a href="https://sandbranch.github.io/gegl-underwater/">gegl-underwater</a><span class="d">: Underwater color correction and marine snow removal for GIMP 3 as GEGL filters: restores absorbed red, removes the water&#x27;s cast and backscatter</span></li>
+          <li><a href="https://sandbranch.github.io/gegl-wavelet/">gegl-wavelet</a><span class="d">: Wavelet sharpen and denoise as GEGL operations: non-destructive filters for GIMP 3.</span></li>
+        </ul>
+    <p>And upstream: <a href="https://developer.gimp.org/">developer.gimp.org</a>,
+    the GIMP developer resources.</p>
+  </div>
+
+  <h2 id="bugs">BUGS</h2>
+  <div class="sect">
+    <p>Report them at
+    <a href="https://github.com/sandbranch/gimp-devtools/issues">github.com/sandbranch/gimp-devtools/issues</a>.
+    The source is at
+    <a href="https://github.com/sandbranch/gimp-devtools">github.com/sandbranch/gimp-devtools</a>.</p>
+  </div>
+
+  <h2 id="license">LICENSE</h2>
+  <div class="sect">
+    <p>GPL version 3 or later
+    (<a href="https://github.com/sandbranch/gimp-devtools/blob/main/COPYING">COPYING</a>).
+    Written by David for the sandbranch GIMP 3 plug-ins. It drives
+    <a href="https://www.gimp.org/">GIMP</a>,
+    <a href="https://gegl.org/">GEGL</a> and GTK's Broadway backend; it
+    does not include them.</p>
+  </div>
+
+  <footer class="manfoot">
+    <span>sandbranch</span>
+    <span class="mid">2026-11-24</span>
+    <span>GIMP-DEVTOOLS(7)</span>
+  </footer>
+</main>
+</div>
+</body>
+</html>
