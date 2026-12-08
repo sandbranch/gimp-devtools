@@ -99,7 +99,11 @@ meson_extra () {
     case $1 in
         gimp-lensfun) echo -Dgegl_op=enabled -Dbundled_lensfun=enabled ;;
         gimp-lqr-tng) echo -Dbundled_liblqr=enabled -Dplugin=enabled ;;
-        gimp-lqr) echo -Dbundled_liblqr=enabled ;;
+        # its own names for the folders; the batch script goes into the
+        # plug-in folder too, so that nothing lands outside the home
+        gimp-lqr) echo -Dbundled_liblqr=enabled \
+                       -Dgimp_plugindir="$FAKE_HOME/$GIMP_REL/gimp-lqr-plugin" \
+                       -Dgimp_plugin_datadir="$FAKE_HOME/$GIMP_REL/gimp-lqr-plugin" ;;
         gimp-fusion) echo -Dplugin=enabled ;;
         gimp-auto-perspective) echo -Dplugin=enabled ;;
     esac
