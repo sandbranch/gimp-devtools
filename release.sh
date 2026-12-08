@@ -31,7 +31,8 @@
 # 5. writes dist/<repo>/SHA256SUMS, dist/<repo>/RELEASE-NOTES.md and
 #    dist/SHA256SUMS (all files in dist/).
 #
-# draft, for each repository: an annotated tag v<version> on HEAD (which
+# draft, for each repository: an annotated tag (v<version>, or
+# <relname>-<version> for a port, see relname) on HEAD (which
 # must be the commit that was built and be pushed), pushed, and a DRAFT
 # release with the files of dist/<repo>/ and RELEASE-NOTES.md as its text.
 # It never publishes: gh release create --draft, and it stops if a
@@ -62,6 +63,28 @@ gegl-depth-blur gegl-underwater gegl-wavelet gimp-forensics gimp-fusion
 gimp-save-for-web gimp-layerfx gimp-lensfun gimp-bimp gimp-lqr-tng
 gimp-pixel-scale gimp-tileset-export gimp-uv-tools gimp-blender-link
 inkscape-xcf-export gegl-astro gegl-photo-restore gimp-auto-perspective"
+
+# relname <repo>: the name of the releases. A GIMP 3 port of someone
+# else's plug-in says so in its name, and its version goes on from the
+# original's last one (BIMP 2.6 -> bimp-gimp3-2.7.0), so that it never
+# looks like the original author's own next release. Our own plug-ins
+# keep their repository name.
+relname () {
+    case $1 in
+        gimp-bimp) echo bimp-gimp3 ;;
+        gimp-lensfun) echo lensfun-gimp3 ;;
+        gimp-lqr) echo lqr-gimp3 ;;
+        gimp-wavelet-denoise) echo wavelet-denoise-gimp3 ;;
+        gimp-wavelet-sharpen) echo wavelet-sharpen-gimp3 ;;
+        *) echo "$1" ;;
+    esac
+}
+
+# reltag <repo> <version>: v<version> for our own plug-ins; for a port,
+# <relname>-<version>, since a fork also carries the original's v tags
+reltag () {
+    if [ "$(relname "$1")" = "$1" ]; then echo "v$2"; else echo "$(relname "$1")-$2"; fi
+}
 
 # the folders inside a home, relative to it
 GEGL_REL=.local/share/gegl-0.4/plug-ins
@@ -214,10 +237,10 @@ install_txt () {
     else
         app="GIMP $GIMP_SERIES"
     fi
-    echo "$repo $ver"
+    echo "$(relname "$repo") $ver"
     echo
     echo "For $app. Source: $url"
-    echo "Built from commit $commit (tag v$ver)."
+    echo "Built from commit $commit (tag $(reltag "$repo" "$ver"))."
     echo
     case $it_kind in
     tar)
@@ -510,7 +533,7 @@ build_one () {
             [ -d "$d" ] || continue
             folders="$folders ${d#"$home"/}"
         done
-        asset=$repo-$ver-linux-$ARCH.tar.gz
+        asset=$(relname "$repo")-$ver-linux-$ARCH.tar.gz
         FOLDERS=$folders
         for d in $folders; do
             # (not into the database of lensfun:correct)
@@ -541,7 +564,7 @@ build_one () {
             chmod 755 "$pdir/$name.py"
         fi
         NEEDED=
-        asset=$repo-$ver.zip
+        asset=$(relname "$repo")-$ver.zip
         [ "$repo" != gimp-blender-link ] || asset=$repo-$ver-gimp.zip
         copy_licences "$src" "$pdir"
         install_txt zip "$repo" "$ver" "$commit" "$asset" "$name" > "$pdir/INSTALL.txt"
@@ -667,7 +690,7 @@ notes () {
         ;;
     esac
     echo
-    echo "\`SHA256SUMS\` has the checksums. Source: commit ${commit%"${commit#????????????}"}, tag v$ver."
+    echo "\`SHA256SUMS\` has the checksums. Source: commit ${commit%"${commit#????????????}"}, tag $(reltag "$repo" "$ver")."
 }
 
 cmd_build () {
@@ -693,7 +716,7 @@ cmd_draft () {
         out=$dist/$repo
         if [ ! -f "$out/VERSION" ]; then log "$repo: not built (release.sh build $repo)"; failed="$failed $repo"; continue; fi
         read -r ver commit < "$out/VERSION"
-        tag=v$ver
+        tag=$(reltag "$repo" "$ver")
         r=$top/$repo
         head=$(git -C "$r" rev-parse HEAD)
         branch=$(git -C "$r" branch --show-current)
@@ -716,14 +739,14 @@ cmd_draft () {
                 [ "$(git -C "$r" rev-parse "$tag^{commit}")" = "$head" ] ||
                     { log "$repo: tag $tag exists on another commit"; failed="$failed $repo"; continue; }
             else
-                git -C "$r" tag -a "$tag" -m "$repo $ver" "$head" || { failed="$failed $repo"; continue; }
+                git -C "$r" tag -a "$tag" -m "$(relname "$repo") $ver" "$head" || { failed="$failed $repo"; continue; }
             fi
             git -C "$r" push -q origin "refs/tags/$tag" || { log "$repo: pushing $tag failed"; failed="$failed $repo"; continue; }
         fi
         files=$(cd "$out" && ls -- *.tar.gz *.zip 2>/dev/null)
         # shellcheck disable=SC2086
         if (cd "$out" && gh release create "$tag" --draft $target -R "$slug" \
-              --title "$repo $ver" --notes-file RELEASE-NOTES.md $files SHA256SUMS) ; then
+              --title "$(relname "$repo") $ver" --notes-file RELEASE-NOTES.md $files SHA256SUMS) ; then
             :
         else
             log "$repo: gh release create failed"; failed="$failed $repo"
