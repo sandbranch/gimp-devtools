@@ -62,6 +62,7 @@ dist=$here/dist
 all="gegl-adjustments gegl-control-points gegl-presence gegl-equalizers gegl-lut
 gegl-depth-blur gegl-underwater gegl-wavelet gimp-forensics gimp-fusion
 gimp-save-for-web gimp-layerfx gimp-lensfun gimp-bimp gimp-lqr-tng
+gimp-lqr gimp-wavelet-denoise gimp-wavelet-sharpen
 gimp-pixel-scale gimp-tileset-export gimp-uv-tools gimp-blender-link
 inkscape-xcf-export gegl-astro gegl-photo-restore gimp-auto-perspective"
 
@@ -98,6 +99,7 @@ meson_extra () {
     case $1 in
         gimp-lensfun) echo -Dgegl_op=enabled -Dbundled_lensfun=enabled ;;
         gimp-lqr-tng) echo -Dbundled_liblqr=enabled -Dplugin=enabled ;;
+        gimp-lqr) echo -Dbundled_liblqr=enabled ;;
         gimp-fusion) echo -Dplugin=enabled ;;
         gimp-auto-perspective) echo -Dplugin=enabled ;;
     esac
@@ -504,6 +506,8 @@ build_one () {
 # the first paragraph of the README after the title, without images, and
 # the list right after it if there is one
 readme_intro () {
+    # the ports with a plain README get their text in notes () instead
+    [ -f "$1/README.md" ] || return 0
     awk '
         NR == 1 || /^(=+|-+)$/ { next }
         /^#/ { if (started) exit; next }
@@ -532,6 +536,30 @@ notes () {
             # the note at the top: which BIMP this is
             echo
             sed -n 's/^> \{0,1\}//p' "$src/README.md" | sed 's/^\*\*\(.*\)\*\*\(.*\)$/\1\2/' ;;
+        gimp-lqr)
+            echo "The GIMP 3 port of Carlo Baldassi's Liquid Rescale plug-in: content-aware"
+            echo "resizing (seam carving), with areas to keep or remove painted on layers."
+            echo "It is a faithful port of the original; its successor, with the areas"
+            echo "painted in its own dialog and a live preview, is"
+            echo "[Liquid Rescale TNG](https://github.com/sandbranch/gimp-lqr-tng)."
+            echo
+            echo "This is not a release by the original author: lqr-gimp3 goes on from the"
+            echo "last GIMP 2 release, 0.7.2. liblqr is built into the plug-in."
+            echo
+            echo "Changes: see \`ChangeLog\` and \`NEWS\` in the source." ;;
+        gimp-wavelet-denoise|gimp-wavelet-sharpen)
+            what=denoise; [ "$repo" = gimp-wavelet-sharpen ] && what=sharpen
+            echo "The GIMP 3 port of Marco Rossini's wavelet $what plug-in"
+            echo "(https://github.com/mrossini-ethz/$repo). The port has been"
+            echo "offered upstream; until it is merged, it is released here. This is not a"
+            echo "release by the original author: wavelet-$what-gimp3 goes on from the last"
+            echo "GIMP 2 release."
+            echo
+            echo "New in the GIMP 3 version:"
+            echo
+            awk '/^What is new in the GIMP 3 version/ {p = 1; next} p && /^- / {print; q = 1; next} p && q && /^  / {print; next} p && q {exit}' "$src/README"
+            echo
+            echo "Details: \`ChangeLog\` in the source." ;;
         gimp-lensfun)
             echo
             awk '/^This is the GIMP 3 version/ {p = 1} p && /^ *$/ {exit} p' "$src/README.md"
